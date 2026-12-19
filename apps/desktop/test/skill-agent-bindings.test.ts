@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { agentRegistry, getSharedSkillReaders } from "../src/main/agent-registry"
 import {
   getAdaptedAgentNames,
   getAgentFilterNames,
@@ -62,6 +63,29 @@ test("直接读取通用目录的 Agent 可筛选，但不显示可取消的适�
   assert.deepEqual(getAgentFilterNames(skill), ["Zed", "通用 Skill 目录"])
   assert.deepEqual(getAdaptedAgentNames(skill), [])
   assert.deepEqual(getSkillAgentCoverageNames(skill), ["Zed"])
+})
+
+test("T3 Code 和 Orca 按全局来源去重，保留底层 Agent 的独立开关", () => {
+  const readers = [agentRegistry["t3-code"], agentRegistry.orca]
+  const locations = [
+    { scope: "global" as const, agents: ["Claude Code"] },
+    { scope: "global" as const, agents: ["Codex CLI", "OpenCode"] },
+    { scope: "global" as const, agents: ["通用 Skill 目录"] },
+  ]
+  const names = (entries: typeof locations) =>
+    getSharedSkillReaders(readers, entries).map((agent) => agent.displayName)
+  for (const location of locations) assert.deepEqual(names([location]), ["T3 Code", "Orca"])
+  const skill = { scope: "global" as const, agents: [], locations, sharedAgents: names(locations) }
+  assert.deepEqual(skill.sharedAgents, ["T3 Code", "Orca"])
+  assert.deepEqual(getAdaptedAgentNames(skill), ["Claude Code", "Codex CLI", "OpenCode"])
+  assert.deepEqual(getSkillAgentCoverageNames(skill), ["Claude Code", "Codex CLI", "OpenCode", "T3 Code", "Orca"])
+  assert.deepEqual(getSharedSkillReaders([readers[1]], locations), [readers[1]])
+  assert.deepEqual(getSharedSkillReaders([], locations), [])
+  assert.deepEqual(getSharedSkillReaders(readers, [
+    { scope: "project", agents: ["通用 Skill 目录"] },
+    { scope: "custom", agents: ["Claude Code"] },
+    { scope: "global", agents: ["WorkBuddy"] },
+  ]), [])
 })
 
 test("Agent 覆盖包含项目 Agent，但排除通用目录", () => {

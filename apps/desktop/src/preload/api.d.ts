@@ -9,6 +9,7 @@ declare global {
   }
 
   interface InstalledSkill {
+    sharedAgents?: string[]
     heat?: import("../shared/skill-heat").SkillHeat
     name: string
     description: string

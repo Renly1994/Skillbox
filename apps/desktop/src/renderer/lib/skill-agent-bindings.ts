@@ -1,4 +1,5 @@
 interface SkillAgentBindingSource {
+  sharedAgents?: string[]
   scope: "global" | "project" | "custom"
   agents: string[]
   locations: Array<{
@@ -31,7 +32,8 @@ export function getAgentFilterNames(skill: SkillAgentBindingSource): string[] {
   return Array.from(new Set(
     skill.locations
       .filter((location) => location.scope === "global")
-      .flatMap((location) => location.agents),
+      .flatMap((location) => location.agents)
+      .concat(skill.sharedAgents ?? []),
   ))
 }
 

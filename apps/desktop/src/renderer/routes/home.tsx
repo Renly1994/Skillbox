@@ -91,6 +91,8 @@ const DISPLAY_NAME_TO_KEY: Record<string, string> = {
   Junie: "junie",
   "Kilo Code": "kilo-code",
   OpenCode: "opencode",
+  Orca: "orca",
+  "T3 Code": "t3-code",
   OpenClaw: "openclaw",
   "Pear AI": "pear-ai",
   "Roo Code": "roo-code",
@@ -2246,6 +2248,19 @@ function RightPanel({
                   )
                 })}
               </div>
+              {skill.sharedAgents?.length ? (
+                <div className="mt-3 border-t border-border pt-3 text-[12px]">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {skill.sharedAgents.map((name) => (
+                      <span key={name} data-no-localize className="inline-flex items-center gap-1.5">
+                        <AgentLogo name={name} size={18} />
+                        {name}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-muted">从通用目录或底层 Agent 读取，实际可用性取决于当前会话。</p>
+                </div>
+              ) : null}
               {visibleVersionMismatches.length > 0 && (
                 <div className="skillbox-version-mismatches">
                   {visibleVersionMismatches.map((mismatch) => (
@@ -2983,6 +2998,9 @@ export function Home() {
     setRefreshing(true)
     try {
       const installedSkills = await electronAPI.rescanSkills()
+      const detected = await electronAPI.detectAgents()
+      setAgents(detected)
+      setSelectedAgent((current) => detected.some((agent) => agent.displayName === current) ? current : null)
       contentCacheRef.current.clear()
       supportingFilesCacheRef.current.clear()
       setSkills(installedSkills)
@@ -3283,9 +3301,13 @@ export function Home() {
     if (!dragSkill) return
     const agent = agents.find((candidate) => candidate.displayName === agentDisplayName)
     if (agent?.isSharedSkillDirectory) {
+      const skill = skills.find((item) => item.canonicalPath === dragSkill.canonicalPath)
+      const available = skill && getAgentFilterNames(skill).includes(agent.displayName)
       setDragToast({
-        type: "success",
-        message: `${agent.displayName} 直接使用通用 Skill 目录，无需重复适配`,
+        type: available ? "success" : "error",
+        message: available
+          ? `${agent.displayName} 已关联此 Skill，无需重复适配`
+          : `请将此 Skill 加入通用目录，或在详情中启用 ${agent.displayName} 会话使用的 Agent`,
       })
       setDragSkill(null)
       setDragOverTarget(null)
@@ -3312,7 +3334,7 @@ export function Home() {
       setDragSkill(null)
       setDragOverTarget(null)
     }
-  }, [agents, dragSkill])
+  }, [agents, dragSkill, skills])
 
   useEffect(() => {
     if (!dragToast) return

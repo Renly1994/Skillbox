@@ -4,6 +4,7 @@ import {
   listInstalledSkills,
   removeSkillFromAgent,
   removeCanonicalSkill,
+  usesSharedSkills,
   sanitizeName,
 } from "../core/installer.js";
 import { removeSkillFromLock } from "../core/skill-lock.js";
@@ -27,6 +28,10 @@ export async function runRemove(args: string[]): Promise<void> {
   const targetAgents = options.agent
     ? detected.filter((a) => options.agent!.includes(a.name))
     : detected;
+  if (options.agent && targetAgents.some(usesSharedSkills)) {
+    p.log.warn("共享目录中的技能无法为单个 Agent 移除。");
+    return;
+  }
 
   // 2. List installed skills
   const installed = await listInstalledSkills(targetAgents, scope);

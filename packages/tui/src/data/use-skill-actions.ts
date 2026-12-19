@@ -13,6 +13,7 @@ import {
   installSkillForAgent,
   removeSkillFromAgent,
   removeCanonicalSkill,
+  usesSharedSkills,
   sanitizeName,
 } from "../../../cli/src/core/installer.js"
 import {
@@ -220,6 +221,13 @@ export function useSkillActions(): UseSkillActionsResult {
    */
   const removeSkillFromOneAgent = useCallback(async (skill: EnrichedSkill, agentName: string) => {
     const agent = agents[agentName]
+    if (agent && usesSharedSkills(agent)) {
+      dispatch({
+        type: "SHOW_NOTIFICATION",
+        notification: { type: "error", message: "共享目录中的技能无法为单个 Agent 移除。" },
+      })
+      return
+    }
     if (!agent) {
       dispatch({
         type: "SHOW_NOTIFICATION",

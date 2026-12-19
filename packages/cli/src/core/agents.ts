@@ -7,6 +7,12 @@ import { AGENTS_DIR, SKILLS_SUBDIR } from "../constants.js";
 
 const home = os.homedir();
 const configHome = process.env.XDG_CONFIG_HOME || path.join(home, ".config");
+const appData = process.platform === "win32"
+  ? process.env.APPDATA || path.join(home, "AppData", "Roaming")
+  : process.platform === "darwin"
+    ? path.join(home, "Library", "Application Support")
+    : configHome;
+const orcaHome = process.env.ORCA_USER_DATA_PATH || path.join(appData, "orca");
 const copilotHome = process.env.COPILOT_HOME || path.join(home, ".copilot");
 const openCodeHome = process.env.OPENCODE_CONFIG_DIR || path.join(configHome, "opencode");
 const piAgentHome = process.env.PI_CODING_AGENT_DIR || path.join(home, ".pi", "agent");
@@ -458,6 +464,30 @@ export const agents: Record<string, AgentConfig> = {
     skillsDir: ".catpaw/skills",
     globalSkillsDir: path.join(home, ".catpaw", "skills"),
     detectInstalled: async () => dirExists(path.join(home, ".catpaw")),
+  },
+
+  "t3-code": {
+    name: "t3-code",
+    displayName: "T3 Code",
+    skillsDir: ".agents/skills",
+    globalSkillsDir: path.join(home, AGENTS_DIR, SKILLS_SUBDIR),
+    detectInstalled: () => anyDirExists([
+      path.join(process.env.T3CODE_HOME?.trim() || path.join(home, ".t3"), "userdata"),
+      path.join(appData, "t3code-v2"),
+      path.join(appData, "t3code"),
+      path.join(appData, "T3 Code (Alpha)"),
+    ]),
+  },
+
+  orca: {
+    name: "orca",
+    displayName: "Orca",
+    skillsDir: ".agents/skills",
+    globalSkillsDir: path.join(home, AGENTS_DIR, SKILLS_SUBDIR),
+    detectInstalled: async () =>
+      await dirExists(path.join(orcaHome, "profiles")) ||
+      await fs.stat(path.join(orcaHome, "orca-data.json")).then((stat) => stat.isFile(), () => false) ||
+      await fs.stat(path.join(orcaHome, "orca-profile-index.json")).then((stat) => stat.isFile(), () => false),
   },
 
   universal: {

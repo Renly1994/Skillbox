@@ -34,6 +34,7 @@ import {
   agentRegistry,
   dirExists,
   getAgentGlobalSkillDirectories,
+  getSharedSkillReaders,
   PROJECT_PROBES,
   type AgentEntry,
 } from "./agent-registry"
@@ -781,9 +782,10 @@ async function detectAgents(): Promise<DetectedAgentInfo[]> {
 
 async function getDetectedAgentEntries(): Promise<AgentEntry[]> {
   const detected = await detectAgents()
+  // 工作台复用底层目录，仅在显示时计算覆盖，避免重复扫描、导出或恢复绑定。
   return detected
     .map((agent) => agentRegistry[agent.name])
-    .filter((value): value is AgentEntry => Boolean(value))
+    .filter((value): value is AgentEntry => Boolean(value) && !value.sharedSkillSources)
 }
 
 /** Scan all detected agents for installed skills, merging with lock file data.
@@ -970,6 +972,7 @@ async function listInstalledSkillsInternal(
 /** Internal skill type that includes folderName for cache storage. */
 type InternalSkill = Awaited<ReturnType<typeof listInstalledSkillsInternal>>[number]
 type RendererSkill = Omit<InternalSkill, "folderName"> & {
+  sharedAgents?: string[]
   heat?: SkillHeat
   projectNames: string[]
   locations: Array<{
@@ -1077,6 +1080,7 @@ async function buildSkillRemovalPlan(input: SkillRemovalRequest): Promise<{
     }
 
     for (const agent of Object.values(agentRegistry)) {
+      if (agent.sharedSkillSources) continue
       for (const skillsDir of getAgentGlobalSkillDirectories(agent)) {
         const discovered = await findSkillDirectories(skillsDir)
         for (const location of discovered) {
@@ -1198,9 +1202,21 @@ async function toRendererSkills(skills: InternalSkill[], identifySources = false
   }))
 
   const resolveSource = identifySources ? createSkillSourceResolver() : null
+  const readers = (await detectAgents())
+    .map((agent) => agentRegistry[agent.name])
+    .filter((agent) => agent.sharedSkillSources)
   const rawByPath = new Map(skills.map((skill) => [skill.canonicalPath, skill]))
   const rendered = await Promise.all(mergeProjectSkillsIntoGlobal(prepared).map(
-    async ({ folderName: _, contentFingerprint: __, ...rest }) => {
+    async ({ folderName: _, contentFingerprint: __, ...skill }) => {
+      const rest: RendererSkill = skill
+      const shared = getSharedSkillReaders(readers, rest.locations)
+      if (shared.length) {
+        rest.sharedAgents = shared.map((agent) => agent.displayName)
+        for (const agent of shared) {
+          rest.agents.push(agent.displayName)
+          rest.agentShortCodes.push(agent.shortCode)
+        }
+      }
       if (!resolveSource || rest.source || rest.sourceType) return rest
       for (const location of rest.locations) {
         const source = await resolveSource({ name: rest.name, ...location })
@@ -2429,6 +2445,8 @@ export function registerIpcHandlers(): void {
   ipcMain.handle("skills:rescan", async () => {
     cachedAgents = null
     agentCacheTime = 0
+    // 新增或移除共享工作台时，母本文件未变也要更新其他页面的覆盖统计。
+    lastBroadcastFingerprint = null
     await refreshSkillHeat(true)
     return rescanAndCache()
   })
@@ -2617,7 +2635,9 @@ export function registerIpcHandlers(): void {
           error?: string
         }> = []
         for (const agent of targetAgents) {
-          const result = await installSkillToAgent(skillDir, skill.name, agent)
+          // 首次成功后母本已就位，后续共享目标直接复用，避免反复备份和替换母本。
+          const installSource = results.some((result) => result.success) ? canonicalDir : skillDir
+          const result = await installSkillToAgent(installSource, skill.name, agent)
           results.push({
             skillName: skill.name,
             agent: agent.displayName,
@@ -3153,7 +3173,7 @@ export function registerIpcHandlers(): void {
 
     const packageAgentNames = new Set(manifest.skills.flatMap((skill) => skill.agentNames))
     const newAgents = detected
-      .filter((agent) => agent.name !== "universal" && !packageAgentNames.has(agent.name))
+      .filter((agent) => agent.name !== "universal" && !agent.isSharedSkillDirectory && !packageAgentNames.has(agent.name))
       .map((agent) => ({ name: agent.name, displayName: agent.displayName }))
 
     return {
@@ -4276,6 +4296,9 @@ Add your skill instructions here.
       assertSkillStorageReady()
       const agent = agentRegistry[agentName]
       if (!agent) throw new Error(`Unknown agent: ${agentName}`)
+      if (agent.sharedSkillSources) {
+        throw new Error(`${agent.displayName} 按会话读取技能，请适配到对应的底层 Agent`)
+      }
 
       const resolvedCanonical = path.resolve(canonicalPath)
       // The renderer passes the listed skill path, which may be a junction

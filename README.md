@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/Renly1994/Skillbox/releases/latest"><img src="https://img.shields.io/github/v/release/Renly1994/Skillbox?label=version&amp;color=f05408" alt="最新版本" /></a>
-  <img src="https://img.shields.io/badge/Agent-46-f05408" alt="支持 46 个 Agent" />
+  <img src="https://img.shields.io/badge/Agent-48-f05408" alt="支持 48 个 Agent" />
   <img src="https://img.shields.io/badge/Skill%20Market-90%2C000%2B-f05408" alt="90,000+ Skill" />
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-29261f" alt="Windows、macOS、Linux" />
   <img src="https://img.shields.io/badge/license-MIT-29261f" alt="MIT License" />
@@ -33,7 +33,7 @@ Skillbox 将本地 Skill 作为母本统一管理，再按需适配到不同 Age
 
 - **首页总览**：一眼查看技能数量、Agent 覆盖、范围分布、同步冲突和最近动态
 - **统一管理本地 Skill**：扫描全局、项目和自定义目录，集中查看与编辑 `SKILL.md`，支持显示别名、筛选、排序和名称复制
-- **按 Agent 独立启用**：内置 46 个 Skill 适配目标，开关点击后立即生效；发现独立副本的差异时，可确认同步至母本
+- **按 Agent 管理技能**：支持 48 个 Agent 和编程工作台，可按 Agent 筛选技能、切换独立适配，并将副本中的修改同步至母本
 - **MCP 统一管理**：集中查看配置，支持添加、移除、跨 Agent 适配和配置同步；自动检测差异，修改前备份，外部变化后自动刷新
 - **来源关联与更新**：关联 GitHub 仓库或本地目录，批量检查全部或选中 Skill 的更新，查看文件差异后再确认更新
 - **历史版本与恢复**：编辑、更新和恢复时自动保存快照，也可手动保存；查看历史正文、比较变化，恢复整个 Skill 目录
@@ -87,7 +87,7 @@ Skillbox 将本地 Skill 作为母本统一管理，再按需适配到不同 Age
 
 ## 支持的 Agent
 
-当前内置 46 个 Skill 适配目标。Skillbox 只显示本机实际检测到的 Agent，并使用项目内置的品牌彩色图标。MCP 管理按各 Agent 支持的配置格式适配。
+当前支持 48 个 Agent 和编程工作台。Skillbox 根据本机应用数据识别已安装的工具，并使用内置图标。MCP 管理按各 Agent 支持的配置格式适配。
 
 <table>
   <tr>
@@ -148,13 +148,13 @@ Skillbox 将本地 Skill 作为母本统一管理，再按需适配到不同 Age
     <td align="center"><img src="apps/desktop/src/renderer/assets/agent-logos/color/qoder.png" width="36" alt="Qoder CN" /><br /><b>Qoder CN</b><br /><code>qoder-cn</code></td>
     <td align="center"><img src="apps/desktop/src/renderer/assets/agent-logos/color/trae.png" width="36" alt="TRAE CN" /><br /><b>TRAE CN</b><br /><code>trae-cn</code></td>
     <td align="center"><img src="apps/desktop/src/renderer/assets/agent-logos/color/trae.png" width="36" alt="TraeCode CLI" /><br /><b>TraeCode CLI</b><br /><code>traecode-cli</code></td>
-    <td></td>
+    <td align="center"><img src="apps/desktop/src/renderer/assets/agent-logos/color/t3-code.svg" width="36" alt="T3 Code" /><br /><b>T3 Code</b><br /><code>t3-code</code></td>
   </tr>
   <tr>
     <td align="center"><img src="apps/desktop/src/renderer/assets/agent-logos/color/mimo-code.png" width="36" alt="MiMo Code" /><br /><b>MiMo Code</b><br /><code>mimo-code</code></td>
     <td align="center"><img src="apps/desktop/src/renderer/assets/agent-logos/color/iflow-cli.png" width="36" alt="iFlow CLI" /><br /><b>iFlow CLI</b><br /><code>iflow-cli</code></td>
     <td align="center"><img src="apps/desktop/src/renderer/assets/agent-logos/color/catpaw.png" width="36" alt="CatPaw" /><br /><b>CatPaw</b><br /><code>catpaw</code></td>
-    <td></td>
+    <td align="center"><img src="apps/desktop/src/renderer/assets/agent-logos/color/orca.png" width="36" alt="Orca" /><br /><b>Orca</b><br /><code>orca</code></td>
   </tr>
   <tr>
     <td align="center"><img src="apps/desktop/src/renderer/assets/agent-logos/color/workbuddy.png" width="36" alt="WorkBuddy AI" /><br /><b>WorkBuddy AI</b><br /><code>workbuddy-ai</code></td>
@@ -166,7 +166,7 @@ Skillbox 将本地 Skill 作为母本统一管理，再按需适配到不同 Age
 
 WorkBuddy 国内版与 WorkBuddy AI 国际版可同时识别，分别管理各自的 Skill 与 MCP。VS Code 稳定版与 Insiders 共用 Copilot 的用户级 Skill 目录，MCP 配置按版本独立管理。
 
-此外，Skillbox 支持将 `~/.agents/skills` 作为跨 Agent 共用的 **通用 Skill 目录**。
+[T3 Code](https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md) 和 [Orca](https://orca.dev/docs/cli/skills) 的筛选结果汇总通用目录 `~/.agents/skills`、Claude Code、Codex CLI 和 OpenCode 的全局技能。首次运行工作台后，在 Skillbox 技能库点击「刷新」。市场安装时选择工作台会写入通用目录。使用 Claude Code 会话时，请在技能详情中启用 Claude Code。实际可用范围取决于会话所选的 Agent、所在环境和配置。
 
 ## 下载安装
 
@@ -176,7 +176,7 @@ WorkBuddy 国内版与 WorkBuddy AI 国际版可同时识别，分别管理各�
 - macOS：Apple 芯片与 Intel 芯片分别构建
 - Linux：AppImage 与 Debian 安装包
 
-最新版本 **v2.0.4**：[更新说明](docs/releases/desktop-v2.0.4.md)。v2 新功能见 [v2.0.0 更新说明](docs/releases/desktop-v2.0.0.md)。更新时请先完全退出 Skillbox，再覆盖安装；现有 Skill 和本地数据保留。
+最新版本 **v2.0.5** 见[更新说明](docs/releases/desktop-v2.0.5.md)。v2 新功能见 [v2.0.0 更新说明](docs/releases/desktop-v2.0.0.md)。更新时请先完全退出 Skillbox，再覆盖安装。现有 Skill 和本地数据保留。
 
 也可以通过 npm 自动识别平台、下载并打开对应安装包：
 

@@ -8,6 +8,8 @@ export interface AgentEntry {
   shortCode: string
   globalSkillsDir: string
   additionalGlobalSkillsDirs?: string[]
+  /** 从已有 Agent 读取技能的工作台，仅汇总可见范围，不生成独立绑定。 */
+  sharedSkillSources?: string[]
   detectInstalled: () => Promise<boolean>
 }
 
@@ -28,11 +30,13 @@ const doubaoWorkHome = process.platform === "win32"
 const doubaoWorkSkillsDir = process.platform === "linux"
   ? path.join(doubaoWorkHome, ".user_skills")
   : path.join(doubaoWorkHome, "Default", ".doubaowork", "agent_mode", "workspace", ".user_skills")
-const vscodeConfigHome = process.platform === "win32"
-  ? path.join(process.env.APPDATA || path.join(home, "AppData", "Roaming"), "Code")
+const appData = process.platform === "win32"
+  ? process.env.APPDATA || path.join(home, "AppData", "Roaming")
   : process.platform === "darwin"
-    ? path.join(home, "Library", "Application Support", "Code")
-    : path.join(configHome, "Code")
+    ? path.join(home, "Library", "Application Support")
+    : configHome
+const orcaHome = process.env.ORCA_USER_DATA_PATH || path.join(appData, "orca")
+const vscodeConfigHome = path.join(appData, "Code")
 const vscodeInsidersConfigHome = path.join(path.dirname(vscodeConfigHome), "Code - Insiders")
 const zedConfigHomes = [
   path.join(configHome, "zed"),
@@ -89,6 +93,17 @@ export function getAgentGlobalSkillDirectories(agent: AgentEntry): string[] {
     agent.globalSkillsDir,
     ...(agent.additionalGlobalSkillsDirs || []),
   ]))
+}
+
+export function getSharedSkillReaders(
+  readers: AgentEntry[],
+  locations: Array<{ scope: string; agents: string[] }>,
+): AgentEntry[] {
+  return readers.filter((reader) => reader.sharedSkillSources?.some((key) =>
+    locations.some((location) =>
+      location.scope === "global" && location.agents.includes(agentRegistry[key].displayName),
+    ),
+  ))
 }
 
 export const agentRegistry: Record<string, AgentEntry> = {
@@ -459,6 +474,31 @@ export const agentRegistry: Record<string, AgentEntry> = {
     shortCode: "CP",
     globalSkillsDir: path.join(home, ".catpaw", "skills"),
     detectInstalled: () => dirExists(path.join(home, ".catpaw")),
+  },
+  "t3-code": {
+    name: "t3-code",
+    displayName: "T3 Code",
+    shortCode: "T3",
+    globalSkillsDir: path.join(home, ".agents", "skills"),
+    sharedSkillSources: ["universal", "claude-code", "codex-cli", "opencode"],
+    detectInstalled: () => anyDirExists([
+      path.join(process.env.T3CODE_HOME?.trim() || path.join(home, ".t3"), "userdata"),
+      path.join(appData, "t3code-v2"),
+      path.join(appData, "t3code"),
+      path.join(appData, "T3 Code (Alpha)"),
+    ]),
+  },
+  orca: {
+    name: "orca",
+    displayName: "Orca",
+    shortCode: "OR",
+    globalSkillsDir: path.join(home, ".agents", "skills"),
+    sharedSkillSources: ["universal", "claude-code", "codex-cli", "opencode"],
+    // Linux 上同名的读屏器也会创建 orca 目录。
+    detectInstalled: async () =>
+      await dirExists(path.join(orcaHome, "profiles")) ||
+      await fs.stat(path.join(orcaHome, "orca-data.json")).then((stat) => stat.isFile(), () => false) ||
+      await fs.stat(path.join(orcaHome, "orca-profile-index.json")).then((stat) => stat.isFile(), () => false),
   },
   universal: {
     name: "universal",

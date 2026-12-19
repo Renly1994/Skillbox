@@ -25,12 +25,14 @@ import minimaxLogo from "../assets/agent-logos/color/minimax-code.svg"
 import ob1Logo from "../assets/agent-logos/color/ob-1.png"
 import openclawLogo from "../assets/agent-logos/color/openclaw.png"
 import opencodeLogo from "../assets/agent-logos/color/opencode.png"
+import orcaLogo from "../assets/agent-logos/color/orca.png"
 import pearAiLogo from "../assets/agent-logos/color/pear-ai.png"
 import piLogo from "../assets/agent-logos/color/pi.svg"
 import qoderLogo from "../assets/agent-logos/color/qoder.png"
 import qoderWorkLogo from "../assets/agent-logos/color/qoderwork.png"
 import qwenCodeLogo from "../assets/agent-logos/color/qwen-code.svg"
 import rooCodeLogo from "../assets/agent-logos/color/roo-code.png"
+import t3CodeLogo from "../assets/agent-logos/color/t3-code.svg"
 import traeLogo from "../assets/agent-logos/color/trae.png"
 import windsurfLogo from "../assets/agent-logos/color/windsurf.png"
 import workbuddyLogo from "../assets/agent-logos/color/workbuddy.png"
@@ -81,6 +83,8 @@ const AGENT_LOGOS: Record<string, string> = {
   junie: junieLogo,
   "kilo-code": kiloCodeLogo,
   opencode: opencodeLogo,
+  orca: orcaLogo,
+  "t3-code": t3CodeLogo,
   openclaw: openclawLogo,
   "pear-ai": pearAiLogo,
   "roo-code": rooCodeLogo,
@@ -130,6 +134,8 @@ const DISPLAY_NAME_TO_KEY: Record<string, string> = {
   Junie: "junie",
   "Kilo Code": "kilo-code",
   OpenCode: "opencode",
+  Orca: "orca",
+  "T3 Code": "t3-code",
   OpenClaw: "openclaw",
   "Pear AI": "pear-ai",
   "Roo Code": "roo-code",

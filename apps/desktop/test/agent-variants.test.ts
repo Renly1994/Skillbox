@@ -11,10 +11,12 @@ import { PROJECT_PROBES, type AgentEntry } from "../src/main/agent-registry"
 import { findCustomSkillLocations } from "../src/main/custom-skill-scanner"
 import type { McpAgentConfigEntry } from "../src/main/mcp-registry"
 import type { AgentConfig } from "../../../packages/cli/src/types"
+import { agents } from "../../../packages/cli/src/core/agents"
+import { removeSkillFromAgent } from "../../../packages/cli/src/core/installer"
 
 const require = createRequire(import.meta.url)
 
-function loadRegistries(platform: NodeJS.Platform, roots: string[], env: Record<string, string> = {}) {
+function loadRegistries(platform: NodeJS.Platform, roots: string[], env: Record<string, string> = {}, files: string[] = []) {
   const paths = platform === "win32" ? path.win32 : path.posix
   const home = platform === "win32" ? "C:\\用户" : "/home/用户"
   const directories = new Set(roots.map((root) => paths.join(home, root)))
@@ -23,6 +25,7 @@ function loadRegistries(platform: NodeJS.Platform, roots: string[], env: Record<
     "node:path": paths,
     "node:fs/promises": {
       stat: async (target: string) => {
+        if (files.includes(target)) return { isDirectory: () => false, isFile: () => true }
         if (!directories.has(target)) throw new Error("ENOENT")
         return { isDirectory: () => true, isFile: () => false }
       },
@@ -54,6 +57,39 @@ function loadRegistries(platform: NodeJS.Platform, roots: string[], env: Record<
 }
 
 for (const platform of ["win32", "darwin", "linux"] as const) {
+  test(`${platform}：T3 Code 和 Orca 仅凭各自的应用数据识别，共用标准技能目录`, async () => {
+    const config = platform === "win32" ? "AppData/Roaming"
+      : platform === "darwin" ? "Library/Application Support" : ".config"
+    const t3 = `${config}/t3code-v2`
+    const orca = `${config}/orca/profiles`
+    for (const roots of [[".agents/skills", ".codex", ".claude", `${config}/orca`], [t3], [orca], [".t3/userdata", orca]]) {
+      const { home, paths, desktop, cli } = loadRegistries(platform, roots)
+      for (const registry of [desktop, cli]) {
+        assert.equal(await registry["t3-code"].detectInstalled(), roots.includes(t3) || roots.includes(".t3/userdata"))
+        assert.equal(await registry.orca.detectInstalled(), roots.includes(orca))
+        for (const id of ["t3-code", "orca"]) {
+          assert.equal(registry[id].globalSkillsDir, paths.join(home, ".agents", "skills"))
+          assert.equal(cli[id].skillsDir, ".agents/skills")
+        }
+      }
+    }
+  })
+
+  test(`${platform}：识别自定义 T3CODE_HOME 和旧版 Orca 数据文件`, async () => {
+    const { home, paths } = loadRegistries(platform, [])
+    const env = {
+      T3CODE_HOME: paths.join(home, "自定义 T3"),
+      ORCA_USER_DATA_PATH: paths.join(home, "自定义 Orca"),
+    }
+    const { desktop, cli } = loadRegistries(platform, ["自定义 T3/userdata"], env, [
+      paths.join(env.ORCA_USER_DATA_PATH, "orca-data.json"),
+    ])
+    for (const registry of [desktop, cli]) {
+      assert.equal(await registry["t3-code"].detectInstalled(), true)
+      assert.equal(await registry.orca.detectInstalled(), true)
+    }
+  })
+
   test(`${platform}：Codex 的 Skill 与 MCP 始终使用同一个配置根目录`, () => {
     const customHome = platform === "win32" ? "D:\\自定义目录\\Codex Home" : "/data/自定义目录/Codex Home"
     for (const configuredHome of [undefined, "", customHome]) {
@@ -122,6 +158,22 @@ for (const platform of ["win32", "darwin", "linux"] as const) {
     assert.equal(mcp.find((agent) => agent.id === "zed")?.configPath, paths.join(home, root, "settings.json"))
   })
 }
+
+test("从单个共享工作台取消适配不会删除通用母本", async () => {
+  const root = await fsp.mkdtemp(path.join(os.tmpdir(), "skillbox-shared-"))
+  try {
+    const file = path.join(root, "shared", "SKILL.md")
+    await fsp.mkdir(path.dirname(file))
+    await fsp.writeFile(file, "shared")
+    for (const id of ["t3-code", "orca"]) {
+      const agent = { ...agents[id], globalSkillsDir: root }
+      assert.equal(await removeSkillFromAgent("shared", agent, "global"), false)
+      assert.equal(await fsp.readFile(file, "utf8"), "shared")
+    }
+  } finally {
+    await fsp.rm(root, { recursive: true, force: true })
+  }
+})
 
 test("自定义扫描可正确归属各版本的专属 Skill 目录", () => {
   const { probes } = loadRegistries("win32", [])

@@ -8,7 +8,7 @@ import {
   InstallMethod,
   Skill,
 } from "../types.js";
-import { CANONICAL_SKILLS_DIR } from "../constants.js";
+import { CANONICAL_SKILLS_DIR, UNIVERSAL_SKILLS_DIR } from "../constants.js";
 
 // ---------- Path Safety ----------
 
@@ -212,11 +212,16 @@ async function createSymlink(
 
 // ---------- Removal ----------
 
+export function usesSharedSkills(agent: AgentConfig): boolean {
+  return agent.name !== "universal" && agent.skillsDir === UNIVERSAL_SKILLS_DIR;
+}
+
 export async function removeSkillFromAgent(
   skillName: string,
   agent: AgentConfig,
   scope: InstallScope,
 ): Promise<boolean> {
+  if (usesSharedSkills(agent)) return false;
   const safeName = sanitizeName(skillName);
   const agentSkillsDir =
     scope === "global"

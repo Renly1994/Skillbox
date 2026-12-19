@@ -372,6 +372,9 @@ const zhToEn: Record<string, string> = {
     "Applies immediately; the local master copy is kept after the last agent is disabled",
   "开关仅控制是否启用，不会同步独立副本中的修改":
     "The switch only controls availability and does not sync changes from independent copies",
+  "从通用目录或底层 Agent 读取，实际可用性取决于当前会话。":
+    "Skills come from the shared folder or the underlying agent. Availability depends on the active session.",
+  "安装到通用目录，按会话所选 Agent 读取": "Install in the shared folder for compatible session agents",
   "：存在未同步的独立副本": ": Has an unsynced independent copy",
   "适配失败，请重试": "adaptation failed, please retry",
   "适配已生效，但列表刷新失败": "Adaptation applied, but the list failed to refresh",
@@ -585,6 +588,8 @@ function translateZhToEnDynamic(source: string): string | null {
     [/^导出所选 (\d+)$/, (count) => `Export selected ${count}`],
     [/^导出选中的 (\d+) 个 Skill$/, (count) => `Export ${count} selected skills`],
     [/^已刷新 (\d+) 个本地 Skill$/, (count) => `Refreshed ${count} local skills`],
+    [/^(.+) 已关联此 Skill，无需重复适配$/, (agent) => `${agent} already has access to this skill`],
+    [/^请将此 Skill 加入通用目录，或在详情中启用 (.+) 会话使用的 Agent$/, (agent) => `Add this skill to the shared folder or enable the agent used in your ${agent} session`],
     [/^已收藏 (\d+) 个 Skill$/, (count) => `Favorited ${count} skills`],
     [/^已适配 (\d+) 个 Skill，(\d+) 个失败$/, (done, failed) => `Adapted ${done} skills, ${failed} failed`],
     [/^已将 (\d+) 个 Skill 适配到 (.+)$/, (count, agent) => `Adapted ${count} skills to ${agent}`],

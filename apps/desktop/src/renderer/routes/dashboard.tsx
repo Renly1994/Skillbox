@@ -19,6 +19,8 @@ const AGENT_COLORS: Record<string, string> = {
   "gemini-cli": "#4A7CDE",
   "kimi-code": "#E23E2B",
   opencode: "#14B8A6",
+  "t3-code": "#52525B",
+  orca: "#2874C7",
   openclaw: "#0E9F8C",
   continue: "#E8C15A",
   trae: "#FF6B3D",

@@ -14,6 +14,8 @@ files:
   - node_modules/file-uri-to-path/**/*
   - node_modules/prebuild-install/**/*
 extraResources:
+  - from: ../../THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
   - from: resources/icon.png
     to: icon.png
   - from: resources/icon.ico

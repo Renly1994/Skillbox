@@ -390,6 +390,7 @@ function MarketSidebar({
                   type="button"
                   className={`skillbox-agent-button ${selected ? "is-active" : ""}`}
                   onClick={() => onToggleTarget(agent.name)}
+                  title={agent.isSharedSkillDirectory ? "安装到通用目录，按会话所选 Agent 读取" : undefined}
                   aria-pressed={selected}
                 >
                   <AgentLogo name={agent.displayName} size={25} />
@@ -415,11 +416,6 @@ function MarketSidebar({
 // ---------------------------------------------------------------------------
 // Agent Dropdown (multi-select for install targets)
 // ---------------------------------------------------------------------------
-
-interface DetectedAgent {
-  name: string
-  displayName: string
-}
 
 function AgentDropdown({
   agents,
@@ -493,6 +489,7 @@ function AgentDropdown({
                 key={agent.name}
                 type="button"
                 onClick={() => onToggle(agent.name)}
+                title={agent.isSharedSkillDirectory ? "安装到通用目录，按会话所选 Agent 读取" : undefined}
                 className="w-full flex items-center gap-2 px-3 py-2 text-[12px] text-foreground hover:bg-surface-hover transition-colors"
               >
                 <span

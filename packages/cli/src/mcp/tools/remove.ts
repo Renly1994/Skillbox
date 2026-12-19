@@ -5,6 +5,7 @@ import {
   listInstalledSkills,
   removeSkillFromAgent,
   removeCanonicalSkill,
+  usesSharedSkills,
   sanitizeName,
 } from "../../core/installer.js";
 import { removeSkillFromLock } from "../../core/skill-lock.js";
@@ -47,6 +48,9 @@ export function registerRemove(server: McpServer): void {
             .map((name) => agents[name])
             .filter((a): a is AgentConfig => a !== undefined);
 
+          if (targetAgents.some(usesSharedSkills)) {
+            return mcpError("共享目录中的技能无法为单个 Agent 移除。");
+          }
           if (targetAgents.length === 0) {
             return mcpError(
               `No valid agents found for: ${agentFilter.join(", ")}`,
