@@ -5,6 +5,7 @@ import { AgentLogo } from "../components/agent-logo"
 import { HomeNavLink } from "../components/home-nav"
 import { FavoritesNavLink, McpNavLink, PlugIcon } from "../components/mcp-nav"
 import { useInstalledSkills } from "../lib/installed-skills"
+import { getSkillAgentCoverageNames } from "../lib/skill-agent-bindings"
 import { SidebarUtilities, SkillboxBrand } from "../components/skillbox-brand"
 
 // ---------------------------------------------------------------------------
@@ -173,7 +174,6 @@ export function Dashboard() {
   // Shared installed-skills cache — instant on revisit, no per-mount refetch.
   const skills = useInstalledSkills()
   const [agents, setAgents] = useState<DetectedAgent[]>([])
-  const [universalName, setUniversalName] = useState<string | null>(null)
   const [mcpCount, setMcpCount] = useState(0)
   const [activity, setActivity] = useState<ActivityEvent[]>([])
   const [appVersion, setAppVersion] = useState("")
@@ -191,7 +191,6 @@ export function Dashboard() {
           electronAPI.activityList(20),
         ])
         if (cancelled) return
-        setUniversalName(detectedAgents.find((a) => a.name === "universal")?.displayName ?? null)
         setAgents(detectedAgents.filter((a) => a.name !== "universal"))
         setMcpCount(mcpLibrary.servers.length)
         setActivity(activityLog)
@@ -227,18 +226,22 @@ export function Dashboard() {
   }, [])
 
   const skillList = skills ?? []
+  const coverage = useMemo(() => skillList.map((skill) => ({
+    name: skill.name,
+    canonicalPath: skill.canonicalPath,
+    agents: getSkillAgentCoverageNames(skill),
+  })), [skillList])
 
   // Per-agent skill counts (a skill counts toward every agent it is installed for).
   const agentSkillCounts = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const skill of skillList) {
+    for (const skill of coverage) {
       for (const agentName of skill.agents) {
-        if (agentName === universalName) continue
         counts.set(agentName, (counts.get(agentName) ?? 0) + 1)
       }
     }
     return counts
-  }, [skillList, universalName])
+  }, [coverage])
 
   const sourceAgentCount = agentSkillCounts.size
   const scopeCounts = useMemo(() => {
@@ -267,10 +270,11 @@ export function Dashboard() {
 
   const topCovered = useMemo(
     () =>
-      [...skillList]
+      coverage
+        .filter((skill) => skill.agents.length > 0)
         .sort((a, b) => b.agents.length - a.agents.length || a.name.localeCompare(b.name))
         .slice(0, 5),
-    [skillList],
+    [coverage],
   )
 
   const feed = useMemo(() => buildFeed(skillList, activity), [skillList, activity])

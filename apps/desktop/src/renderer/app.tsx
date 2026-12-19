@@ -1,5 +1,6 @@
-import { Suspense, lazy } from "react"
+import { Suspense, lazy, useEffect } from "react"
 import { HashRouter, Navigate, Routes, Route } from "react-router-dom"
+import { subscribeToInstalledSkills } from "./lib/installed-skills"
 import { UpdateBanner } from "./components/update-banner"
 import { UpdateNotifier } from "./components/update-notifier"
 import { Home } from "./routes/home"
@@ -26,6 +27,7 @@ function RouteFallback() {
 }
 
 export function App() {
+  useEffect(subscribeToInstalledSkills, [])
   return (
     <HashRouter>
       <div className="flex h-screen overflow-hidden bg-background text-foreground font-sans">

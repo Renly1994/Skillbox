@@ -14,6 +14,23 @@ function notify() {
   for (const listener of listeners) listener()
 }
 
+// 切换到技能库后首页会卸载，仍需接收技能变更。整个窗口只订阅一次。
+export function subscribeToInstalledSkills() {
+  const unsubscribe = electronAPI.onSkillsUpdated((skills) => {
+    cache = skills
+    notify()
+  })
+  const unsubscribeHeat = electronAPI.onSkillHeatUpdated((updates) => {
+    const byPath = new Map(updates.map(update => [update.canonicalPath, update.heat]))
+    if (cache) cache = cache.map(skill => byPath.has(skill.canonicalPath) ? { ...skill, heat: byPath.get(skill.canonicalPath) } : skill)
+    notify()
+  })
+  return () => {
+    unsubscribe()
+    unsubscribeHeat()
+  }
+}
+
 export function useInstalledSkills(): InstalledSkill[] | null {
   const [, setVersion] = useState(0)
   useEffect(() => {
@@ -23,7 +40,8 @@ export function useInstalledSkills(): InstalledSkill[] | null {
       inflight = electronAPI
         .listInstalled()
         .then((skills) => {
-          cache = skills
+          // 若变更通知先到，保留较新的列表。
+          cache ??= skills
         })
         .catch(() => {})
         .finally(() => {
@@ -31,19 +49,8 @@ export function useInstalledSkills(): InstalledSkill[] | null {
           notify()
         })
     }
-    const unsubscribe = electronAPI.onSkillsUpdated((skills) => {
-      cache = skills
-      notify()
-    })
-    const unsubscribeHeat = electronAPI.onSkillHeatUpdated((updates) => {
-      const byPath = new Map(updates.map(update => [update.canonicalPath, update.heat]))
-      if (cache) cache = cache.map(skill => byPath.has(skill.canonicalPath) ? { ...skill, heat: byPath.get(skill.canonicalPath) } : skill)
-      notify()
-    })
     return () => {
       listeners.delete(listener)
-      unsubscribe()
-      unsubscribeHeat()
     }
   }, [])
   return cache
